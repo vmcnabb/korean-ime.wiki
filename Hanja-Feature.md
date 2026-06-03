@@ -9,6 +9,7 @@ Most people who actively use Hanja are extremely likely to just be using a syste
 
 |table|test|
 |-|-|
+|one|two|
 
 ## Get something working
 This isn't going to become good overnight, so it should be feature flagged until it becomes slightly useful.
