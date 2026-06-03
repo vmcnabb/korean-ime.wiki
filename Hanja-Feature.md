@@ -38,3 +38,54 @@ I envisage the development of the feature working like this, where 1 could be mu
 
     E.g. when we type `중국이` and press Hanja, it highlights just `중국` and offers `중국` as the first selection
 1. Reach some kind of parity with MS IME - not sure how to actually qualify this - if we could measure the quality of selections, we'd just have better selections.
+
+# Design considerations & open questions
+
+_Mechanics to settle before/while building. Mostly questions, not answers yet._
+
+## 1. Dictionary data source (the foundational decision)
+
+Everything else depends on this. The good news: the two leading sources are both permissively licensed and shippable.
+
+- **libhangul `hanja.txt`** — the hanja dictionary used by the actual Korean input library. Format is essentially `Hangul:Hanja:gloss`, i.e. it already carries the *Sino-Korean reading → Hanja → meaning* mapping we need, curated for IME use. BSD-3-Clause (Choe Hwanjin). This is the most natural fit for the core feature — it's literally hanja-conversion data for an IME.
+- **Unihan** (Unicode's Han database) — authoritative, and the source for our "points of difference": `kHangul` gives the Korean reading, `kSimplifiedVariant` the simplified Hanzi, `kMandarin`/pinyin the Mandarin reading. Unicode license permits redistribution. Bigger and more general (it's per-character, CJK-wide), so more processing to slim down to what we use.
+
+**Likely answer:** libhangul for the core hangul→hanja candidates + frequency; Unihan to *enrich* each candidate with Simplified Hanzi + Pinyin (the differentiator). Both are permissive — no licensing blocker. **Open:** does libhangul carry frequency/ordering, or do we need a frequency source separately?
+
+## 2. Bundle size & loading
+
+A full hanja dictionary is large, and the extension is currently tiny. The phased plan's "full dictionary" step has a real size cost.
+
+- Does the dictionary ship **in the bundle**, or as a separate asset fetched/lazy-loaded on first Hanja use?
+- It only matters for the content script when the user actually invokes Hanja — argues for lazy-loading rather than inflating every page's content-script payload.
+- The enrichment data (Hanzi/Pinyin) could be a *separate* lazy chunk from the core conversion data, so the basic feature stays lean.
+
+## 3. Trigger & how it hooks into composition
+
+There's already latent intent here: the locales contain `keyboard_key_controlRight_tooltip` = "Convert the selected Hangul to Hanja" — so **Right-Ctrl** was the intended Hanja key. Worth confirming whether any wiring survives.
+
+- Hanja conversion is a **distinct phase** from jamo assembly: it acts on an *already-composed* block (or a selection), not on incoming jamo. So it sits alongside `HangulCompositor`, not inside it.
+- Two entry states (the goals already note both): (a) caret immediately *after* a committed syllable, (b) a syllable *currently in composition*. Both should offer the same candidate list.
+- Open: does it also work on an arbitrary *selection* of Hangul (like the romanize feature does)? That would reuse the existing selection-based plumbing.
+
+## 4. Candidate UI
+
+"A list of candidates" — but rendered how? This is where it touches `content-script` / the on-screen-keyboard rendering.
+
+- A floating popup anchored at the caret (what system IMEs do) vs. reusing/extending the on-screen-keyboard surface.
+- Selection mechanism: number keys (1–9, classic IME), or arrows + Enter, or click.
+- The candidate row is richer than usual (Hanja · native reading · Sino-Korean · Simplified · Pinyin — per the table above), so the popup needs real layout, not just a one-column list.
+- Must behave inside arbitrary host pages (the same adapter concerns as the IME: plain input vs contenteditable vs CKEditor).
+
+## 5. "Smart" multi-syllable selection — scope honestly
+
+Recognising `중국` inside `중국이` is **word segmentation**, genuinely hard, and the part least likely to reach MS parity.
+
+- Phase it last (the plan already does).
+- Frame "MS parity" as a *direction*, not a definition of done — MS has decades of frequency tuning; matching the *mechanic* is realistic, matching the *quality* of suggestions is open-ended.
+- A tractable first cut: longest-match against the dictionary from the caret backwards, ranked by frequency — no real NLP, but covers common compounds.
+
+## Cross-cutting
+
+- **Feature flag:** reuse the established pattern (`KIME_ENABLE_*`, like `KIME_ENABLE_WORD`) so it ships dark until useful.
+- **Romanization synergy:** we already have Revised-Romanization logic; the Pinyin/reading enrichment is adjacent but distinct (Korean vs Mandarin romanization) — worth noting they don't share code.
