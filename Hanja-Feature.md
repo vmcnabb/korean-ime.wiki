@@ -73,9 +73,9 @@ Everything depends on this eventually, but not for the early phases. The good ne
 
 **Resolved:** "does libhangul carry frequency?" → **yes** (the two freq files, merged by `merge.py`).
 
-### `freq-hanjaeo.txt` number encoding (decoded) ⚠️ affects ranking
+### `freq-hanjaeo.txt` number encoding (partially decoded) ⚠️ affects ranking, not fully understood
 
-The per-word numbers are **not raw frequencies** — they're a fixed 7-digit packed code. Decoded by analysing the distribution (no libhangul docs exist for it; inferred, but strongly supported):
+The per-word numbers are **not raw frequencies** — they're a fixed 7-digit packed code. We've analysed the distribution but **only partly cracked it** (no libhangul docs exist; see Provenance below).
 
 ```
 寒國:6000096   →  [6][000][096]
@@ -83,17 +83,19 @@ The per-word numbers are **not raw frequencies** — they're a fixed 7-digit pac
 社會:6052712   →  [6][052][712]
 ```
 
-| Field | Digits | Meaning | Evidence |
+| Field | Digits | What we think | Confidence |
 |---|---|---|---|
-| category | leading 1 | a class code, **not** magnitude | common countries are `3`, common Sino-words `6`; doesn't track commonness |
-| **frequency** | middle 3 | **the actual corpus frequency** (higher = more common) | sorting category-6 words by it yields 社會·問題·文化·時間·世界… — the textbook frequent-word list; ~52k of 66k are `000` (unattested) |
-| id / tiebreaker | last 3 | stable id, ~uniform `000`–`999` | full spread, no frequency correlation |
+| class | leading 1 | A **priority class** that dominates ordering. We could **not** identify what the classes (1–9) actually mean — sampling words from each gave a similar mix of obscure compounds, no clean "place names" / "loanwords" split. | structured but **unexplained** |
+| frequency-ish | middle 3 | Within **class 6** it clearly tracks corpus frequency (sorting class-6 words by it reproduces 社會·問題·文化·時間·世界…). But it's **almost only populated for class 6** (~14.7k nonzero in class 6 vs a few hundred–thousand across all of 1–5), so it is *not* a universal frequency field. | real signal **within class 6 only** |
+| id / tiebreaker | last 3 | Stable id, ~uniform `000`–`999`, no frequency correlation. | likely, low stakes |
 
-**This is the cause of the `한국 → 寒國` mis-ranking noted in Goals.** `merge.py` sorts candidates on the **raw integer**, so `寒國 (6000096) > 韓國 (3000104)` — it's sorting on the *category* digit. But both words have frequency-field `000` (neither is a frequent *compound*), so they should tie, and fall back to single-character frequency from `freq-hanja.txt`, where `韓 (11122) ≫ 寒 (8018)` → correct answer 韓國. (`freq-hanja.txt`, by contrast, *is* plain counts, range ~50–12400.)
+**Unresolved anomaly:** very common words sit at middle-`000`. `韓國` (Korea) is `3000104` — class 3, middle **000** — i.e. our model implies "frequency zero" for an extremely common word, which is clearly wrong. So the middle field is *not* a general frequency, and we don't yet understand why a high-frequency word lands in class 3 with a zero middle. **The leading class digit is doing most of the real work, and we can't name the classes.** Flagged for masoris (see Provenance).
 
-**Build note (phase 3):** when we port `merge.py`, **do not sort on the raw number.** Extract the middle-3 as the frequency, and break ties with single-char `freq-hanja.txt` frequencies. That fixes `한국 → 韓國` and should improve ranking generally vs. stock libhangul.
+**The `한국 → 寒國` mis-ranking (noted in Goals) is still explained:** `merge.py` sorts on the **raw integer**, so `寒國 (6000096) > 韓國 (3000104)` — it sorts on the leading class digit, ranking 寒國 first. Whatever the classes mean, raw-integer sorting is the wrong key.
 
-_Caveat: field semantics are inferred from distribution analysis, not documented. The "middle = frequency" reading is very well supported; "leading = category / last = id" are confident labels worth re-confirming against more samples before hardcoding the parser._
+**Build note (phase 3) — provisional:** don't sort on the raw number. A safer ranking that doesn't depend on understanding the classes: **rank candidates primarily by single-character frequency from `freq-hanja.txt`** (which *is* plain counts, range ~50–12400, where `韓 11122 ≫ 寒 8018` → correct 韓國), using the class-6 middle field only as a secondary boost for known frequent compounds. Revisit once we have a confirmed spec.
+
+_Caveat: this is reverse-engineered from the data, not documented, and the leading-digit semantics remain unknown. Treat the parsing as provisional until confirmed (ideally by masoris)._
 
 **Provenance (what we could establish):** the frequency data is not libhangul's own — it's an imported, attributed dataset. From libhangul's git/SVN history:
 
