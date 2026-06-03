@@ -71,7 +71,29 @@ Everything depends on this eventually, but not for the early phases. The good ne
 
 **Decision (core): libhangul.** It provides readings, candidates, *and* frequency — so the "frequency-based selection" step (phase 4) needs no separate source. **Enrichment (Hanzi/Pinyin): Unihan**, as a separate optional data chunk. Both permissive — no licensing blocker.
 
-**Resolved:** "does libhangul carry frequency?" → **yes** (the two freq files, merged by `merge.py`). **Remaining open:** the precise `freq-hanjaeo` number encoding (only matters if we ever want absolute frequencies rather than relative ordering — we don't, for now).
+**Resolved:** "does libhangul carry frequency?" → **yes** (the two freq files, merged by `merge.py`).
+
+### `freq-hanjaeo.txt` number encoding (decoded) ⚠️ affects ranking
+
+The per-word numbers are **not raw frequencies** — they're a fixed 7-digit packed code. Decoded by analysing the distribution (no libhangul docs exist for it; inferred, but strongly supported):
+
+```
+寒國:6000096   →  [6][000][096]
+韓國:3000104   →  [3][000][104]
+社會:6052712   →  [6][052][712]
+```
+
+| Field | Digits | Meaning | Evidence |
+|---|---|---|---|
+| category | leading 1 | a class code, **not** magnitude | common countries are `3`, common Sino-words `6`; doesn't track commonness |
+| **frequency** | middle 3 | **the actual corpus frequency** (higher = more common) | sorting category-6 words by it yields 社會·問題·文化·時間·世界… — the textbook frequent-word list; ~52k of 66k are `000` (unattested) |
+| id / tiebreaker | last 3 | stable id, ~uniform `000`–`999` | full spread, no frequency correlation |
+
+**This is the cause of the `한국 → 寒國` mis-ranking noted in Goals.** `merge.py` sorts candidates on the **raw integer**, so `寒國 (6000096) > 韓國 (3000104)` — it's sorting on the *category* digit. But both words have frequency-field `000` (neither is a frequent *compound*), so they should tie, and fall back to single-character frequency from `freq-hanja.txt`, where `韓 (11122) ≫ 寒 (8018)` → correct answer 韓國. (`freq-hanja.txt`, by contrast, *is* plain counts, range ~50–12400.)
+
+**Build note (phase 3):** when we port `merge.py`, **do not sort on the raw number.** Extract the middle-3 as the frequency, and break ties with single-char `freq-hanja.txt` frequencies. That fixes `한국 → 韓國` and should improve ranking generally vs. stock libhangul.
+
+_Caveat: field semantics are inferred from distribution analysis, not documented. The "middle = frequency" reading is very well supported; "leading = category / last = id" are confident labels worth re-confirming against more samples before hardcoding the parser._
 
 ## 2. Bundle size & loading 🟡 _(before shipping — phase 3)_
 
