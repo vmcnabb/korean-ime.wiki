@@ -95,6 +95,13 @@ The per-word numbers are **not raw frequencies** — they're a fixed 7-digit pac
 
 _Caveat: field semantics are inferred from distribution analysis, not documented. The "middle = frequency" reading is very well supported; "leading = category / last = id" are confident labels worth re-confirming against more samples before hardcoding the parser._
 
+**Provenance (what we could establish):** the frequency data is not libhangul's own — it's an imported, attributed dataset. From libhangul's git/SVN history:
+
+- Source: a hanja **priority/ranking** dataset (`freq_hanja_masoris_20080121.tar.gz`, updated `_20080127`), contributed by **Kim Song-yil ("masoris", masoris@gmail.com)** in **January 2008**, discussed on the libhangul *hangul-hackers* mailing list (posts #276 / #283).
+- Adjusted later (commit `b087604`, 2010) to push **KS X 1002** hanja earlier — confirming the field is an explicit *priority* construct, not a raw corpus count.
+- The defining sources (the mailing-list posts and the original tarball/README) are **lost**: `lists.kldp.net` was never captured by the Wayback Machine, and KLDP's old SVN/file area is gone. So the exact digit layout above remains *inferred*, not spec-confirmed.
+- masoris is still active on GitHub (as of late 2025) with the same email — emailing him is the most likely route to an authoritative format definition, if we ever want to upgrade the interpretation from "inferred" to "confirmed".
+
 ## 2. Bundle size & loading 🟡 _(before shipping — phase 3)_
 
 A full hanja dictionary is large, and the extension is currently tiny. The phase-3 "full dictionary" step has a real size cost (not a concern while the dictionary is one hardcoded entry).
