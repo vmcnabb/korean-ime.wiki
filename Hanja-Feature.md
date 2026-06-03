@@ -8,7 +8,6 @@ E.g.
 Most people who actively use Hanja are extremely likely to just be using a system IME. I'm not sure who it would be useful for, but I would certainly find it interesting if when typing `한국` the user would see not just a list like
 
 |table|test|
-|-|-|
 |one|two|
 
 ## Get something working
