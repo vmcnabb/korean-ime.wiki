@@ -56,13 +56,16 @@ _Mechanics to settle. Ordered most-fundamental first, but tagged by **when** eac
 Everything depends on this eventually, but not for the early phases. The good news: the two leading sources are both permissively licensed and shippable, and libhangul turns out to provide everything the core feature needs (including frequency).
 
 - **libhangul** (`data/hanja/`, BSD-3-Clause, Choe Hwanjin) — the hanja data used by the actual Korean input library. The natural fit for the core feature. Folder breakdown:
-  - **`hanja.txt`** — the main dictionary: `reading:hanja:gloss`, e.g. `한:韓:나라 이름 한, 한나라 한`. ~303k entries / ~222k unique reading-keys. Keys are **both single syllables** (`한`) **and whole words** (`중국`) — so the data already supports the phase-5 multi-syllable matching. The gloss carries the native + Sino-Korean reading (the middle columns of the candidate table in Goals).
-  - **`freq-hanja.txt`** — frequency per single hanja character (`㐊:248`; `0` = unseen).
-  - **`freq-hanjaeo.txt`** — frequency per hanja **word/compound** (한자어), e.g. `一下:6000109`. (The number looks like packed fields rather than a raw count — but we don't need to decode it; it's only ever used as a sort key, higher = more frequent.)
-  - **`compat-table.txt`** — maps Unicode CJK *Compatibility* Ideographs (U+F900…) to their unified equivalents, so the same character isn't duplicated.
-  - **`mssymbol.txt`** — MS-IME quirk: a bare jamo + Hanja key offers symbols/punctuation (ㄱ → `！＇，．` …). Bonus behaviour, not core — defer.
-  - **`merge.py`** — the build pipeline: loads both freq tables + the compat table, then for each dictionary entry unifies compat chars, attaches frequency, and **sorts each key's candidates by frequency descending** — i.e. it emits the runtime-ready form. It's Python 2 (`unichr`, `has_key`); we'd port it to a Node `scripts/*.mjs` that outputs a slim JSON keyed by reading with candidates pre-sorted.
-- **Unihan** (Unicode's Han database, Unicode license — redistribution permitted) — needed only for the **"points of difference"** enrichment, which libhangul doesn't carry: `kSimplifiedVariant` (Simplified Hanzi) and `kMandarin` (Pinyin). `hanja.txt` already has the Korean reading/gloss, so Unihan is purely additive.
+
+  | File | What it is |
+  | --- | --- |
+  | hanja.txt | The main dictionary. reading:hanja:gloss — e.g. 한:韓:나라 이름 한, 한나라 한. 303k entries, 222k unique reading-keys. Keys are both single syllables (한) and whole words (중국), which is what makes "smart" multi-syllable possible later. The gloss is the native+Sino reading ("나라 이름 한") — your table's middle columns.
+  | freq-hanja.txt | Frequency per single hanja character (㐊:248). 27k chars. 0 = unseen. |
+  | freq-hanjaeo.txt | frequency per hanja **word/compound** (한자어), e.g. `一下:6000109`. (The number looks like packed fields rather than a raw count — but we don't need to decode it; it's only ever used as a sort key, higher = more frequent.) |
+  | compat-table.txt | maps Unicode CJK *Compatibility* Ideographs (U+F900…) to their unified equivalents, so the same character isn't duplicated. |
+  | mssymbol.txt | MS-IME quirk: a bare jamo + Hanja key offers symbols/punctuation (ㄱ → `！＇，．` …). Bonus behaviour, not core — defer. |
+  | merge.py | the build pipeline: loads both freq tables + the compat table, then for each dictionary entry unifies compat chars, attaches frequency, and **sorts each key's candidates by frequency descending** — i.e. it emits the runtime-ready form. It's Python 2 (`unichr`, `has_key`); we'd port it to a Node `scripts/*.mjs` that outputs a slim JSON keyed by reading with candidates pre-sorted.
+- **Unihan** (Unicode's Han database, Unicode license — redistribution permitted) — needed only for the **"points of difference"** enrichment, which libhangul doesn't carry: `kSimplifiedVariant` (Simplified Hanzi) and `kMandarin` (Pinyin). `hanja.txt` already has the Korean reading/gloss, so Unihan is purely additive. |
 
 **Decision (core): libhangul.** It provides readings, candidates, *and* frequency — so the "frequency-based selection" step (phase 4) needs no separate source. **Enrichment (Hanzi/Pinyin): Unihan**, as a separate optional data chunk. Both permissive — no licensing blocker.
 
