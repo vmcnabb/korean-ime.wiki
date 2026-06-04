@@ -53,6 +53,8 @@ _Tracked in [#73](https://github.com/vmcnabb/korean-ime/issues/73)._
 
 Add a `resize` / `visualViewport` listener that re-runs the placement/clamp logic so the keyboard can never be stranded off-screen. Small; do first.
 
+Follow-on: make the resolved anchor visible (_tracked in [#79](https://github.com/vmcnabb/korean-ime/issues/79)_). Because the keyboard anchors to two viewport edges, once re-clamping preserves that anchor we should show which edges are active. The most literal treatment is a pair of dotted guides from the keyboard midpoints to the anchored edges: for example, bottom-right would show one guide from the bottom midpoint to the bottom edge of the viewport and another from the right midpoint to the right edge. If full guides feel too busy, lighter alternatives include showing them only while dragging and briefly after drop / re-clamp, highlighting the active edges instead of drawing full connectors, adding a small corner badge in the OSK header, or using short connector ticks rather than full-length lines.
+
 ### 2. Persist the position - per-site, per-device
 
 _Tracked in [#74](https://github.com/vmcnabb/korean-ime/issues/74)._
