@@ -49,9 +49,13 @@ We are wary of settings overload. The aim is for the default behaviour to be goo
 
 ### 1. Re-clamp on resize (bug fix)
 
+_Tracked in [#73](https://github.com/vmcnabb/korean-ime/issues/73)._
+
 Add a `resize` / `visualViewport` listener that re-runs the placement/clamp logic so the keyboard can never be stranded off-screen. Small; do first.
 
 ### 2. Persist the position - per-site, per-device
+
+_Tracked in [#74](https://github.com/vmcnabb/korean-ime/issues/74)._
 
 Remember the keyboard's anchor (corner + offset) and restore it when the keyboard is shown.
 
