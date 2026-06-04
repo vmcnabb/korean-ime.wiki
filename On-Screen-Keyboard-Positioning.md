@@ -82,6 +82,8 @@ This alone turns "it is in my way" into a one-click action instead of a drag, an
 
 ### 4. Resize the keyboard manually
 
+_Tracked in [#76](https://github.com/vmcnabb/korean-ime/issues/76)._
+
 Let the user set the keyboard's size by dragging a resize handle, **keeping its aspect ratio**. The keys are square and derived from the width (see the SCSS), so resizing by width and letting the height follow preserves the whole layout.
 
 The size is an **explicit width, not viewport-responsive.** The keyboard should *not* auto-scale when the browser window is resized: resizing a window does not change the screen's DPI, so the keyboard's physical size should be a deliberate choice, not a function of the window. This is the answer to problem #4 (the fixed 480px and "no size option") - the fix is a user-set size, not responsiveness.
