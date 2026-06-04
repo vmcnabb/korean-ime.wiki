@@ -69,21 +69,23 @@ The heuristic is safe precisely because the stakes are tiny: if it guesses "same
 
 **Permissions: per-site is free.** Keying by site needs no new permissions on Chrome or Firefox, provided the hostname is read in the content script (`location.hostname` / `location.origin`) - that is plain page JavaScript, not a permissioned API, and the content script already runs on every site. Storage is already covered by the existing `storage` permission, so there is no new install/upgrade warning and existing users are not re-prompted; per-site therefore costs exactly the same (nothing) as a single global position. The thing to avoid is reading the URL from the service worker via the `tabs` API (`tab.url` / `tab.pendingUrl`), which is gated behind the `tabs` permission - so do the keying in the content script, where the OSK already lives. (Entries are a few numbers each, so `unlimitedStorage` is not needed, and because the data stays in `storage.local` and never leaves the device it does not change the Web Store / AMO data-collection answers.)
 
-### 3. Keep clear of what the user is working on
+### 3. Add a header / handle with collapse and close
 
-This is the heart of the "it covers content" problem, and unlike docking it works on every site.
-
-- When the keyboard would overlap the **focused element**, move it clear of that element. When the element is large (a big editor or textarea), avoid the **caret** rather than the whole element.
-- **Direction is a personal, context-dependent choice, so it must be an option.** Concretely: when writing code comments you are often reading the code *below* the cursor, so anything that pops up below the caret (the OSK - but also editor autocomplete) covers exactly what you are looking at, annoying enough that you end up hammering ESC to dismiss autocompletes. Defaulting the OSK to *above* would just hit the symmetric problem for people who read what is above the caret. So give a preference: keep clear above vs below the caret (and possibly an "auto - whichever side has more room" choice).
-
-### 4. Add a header / handle with collapse and close
+_Tracked in [#75](https://github.com/vmcnabb/korean-ime/issues/75)._
 
 Give the keyboard a small header bar that:
 
 - acts as an explicit, discoverable drag handle (fixing the "grab the gaps between keys" problem and accidental drags), and
 - hosts a **collapse / minimise** control (shrink to a small pill when not in use) and a **close** control.
 
-This alone turns "it is in my way" into a one-click action instead of a drag, and gives us somewhere to put a future dock toggle.
+This alone turns "it is in my way" into a one-click action instead of a drag, and gives us somewhere to put a future dock toggle. It needs no settings and fits how the OSK already works, which is why it comes before the content-avoidance work below.
+
+### 4. Keep clear of what the user is working on
+
+This is the heart of the "it covers content" problem, and unlike docking it works on every site.
+
+- When the keyboard would overlap the **focused element**, move it clear of that element. When the element is large (a big editor or textarea), avoid the **caret** rather than the whole element.
+- **Direction is a personal, context-dependent choice, so it must be an option.** Concretely: when writing code comments you are often reading the code *below* the cursor, so anything that pops up below the caret (the OSK - but also editor autocomplete) covers exactly what you are looking at, annoying enough that you end up hammering ESC to dismiss autocompletes. Defaulting the OSK to *above* would just hit the symmetric problem for people who read what is above the caret. So give a preference: keep clear above vs below the caret (and possibly an "auto - whichever side has more room" choice).
 
 ### 5. Docking that reserves space (experimental, last)
 
@@ -95,8 +97,8 @@ This is deliberately last and clearly experimental. Reserving space by framing/p
 
 1. Re-clamp on resize (small bug fix).
 2. Persist position (per-site, `storage.local`).
-3. Keep clear of the focused element / caret, with the above/below option.
-4. Header / handle with collapse + close.
+3. Header / handle with collapse + close.
+4. Keep clear of the focused element / caret, with the above/below option.
 5. Later: docking experiment; touch / pointer + tablet; responsive sizing; accessibility.
 
 Roughly ordered by value for effort: 1 -> 2 -> 3 -> 4, with 5 as follow-ups once those land.
