@@ -42,7 +42,7 @@ We are wary of settings overload. The aim is for the default behaviour to be goo
 
 - **Touch / tablet support.** Using this on a tablet is a genuinely interesting idea and worth keeping in mind, but the current focus is the PC/Mac experience. Touch dragging and tablet ergonomics come later.
 - **A dock that reserves page space.** See below - this is experimental and deliberately last.
-- **Responsive resizing / size presets.** Later.
+- **Viewport-responsive sizing.** The keyboard should not auto-scale with the browser window - the screen's DPI does not change when the window does. Manual resizing to an explicit width is in scope instead (proposed work #4 below).
 - **Deep accessibility work.** Noted, later.
 
 ## Proposed work
@@ -80,14 +80,24 @@ Give the keyboard a small header bar that:
 
 This alone turns "it is in my way" into a one-click action instead of a drag, and gives us somewhere to put a future dock toggle. It needs no settings and fits how the OSK already works, which is why it comes before the content-avoidance work below.
 
-### 4. Keep clear of what the user is working on
+### 4. Resize the keyboard manually
+
+Let the user set the keyboard's size by dragging a resize handle, **keeping its aspect ratio**. The keys are square and derived from the width (see the SCSS), so resizing by width and letting the height follow preserves the whole layout.
+
+The size is an **explicit width, not viewport-responsive.** The keyboard should *not* auto-scale when the browser window is resized: resizing a window does not change the screen's DPI, so the keyboard's physical size should be a deliberate choice, not a function of the window. This is the answer to problem #4 (the fixed 480px and "no size option") - the fix is a user-set size, not responsiveness.
+
+- Default width stays 480px (today's size).
+- Remember the chosen size alongside the position (#74). Size reads more as a device-level ergonomic preference than a per-site one - the same comfortable size suits every site on a given screen - so it most likely wants to be **global (per-device)** even though position is per-site. Worth confirming.
+- Apply a sensible min/max, and keep the keyboard clamped on-screen (#73) after a resize.
+
+### 5. Keep clear of what the user is working on
 
 This is the heart of the "it covers content" problem, and unlike docking it works on every site.
 
 - When the keyboard would overlap the **focused element**, move it clear of that element. When the element is large (a big editor or textarea), avoid the **caret** rather than the whole element.
 - **Direction is a personal, context-dependent choice, so it must be an option.** Concretely: when writing code comments you are often reading the code *below* the cursor, so anything that pops up below the caret (the OSK - but also editor autocomplete) covers exactly what you are looking at, annoying enough that you end up hammering ESC to dismiss autocompletes. Defaulting the OSK to *above* would just hit the symmetric problem for people who read what is above the caret. So give a preference: keep clear above vs below the caret (and possibly an "auto - whichever side has more room" choice).
 
-### 5. Docking that reserves space (experimental, last)
+### 6. Docking that reserves space (experimental, last)
 
 A true dock would pin the keyboard to an edge and reserve space for it by padding the document so page content reflows out from under it.
 
@@ -98,10 +108,11 @@ This is deliberately last and clearly experimental. Reserving space by framing/p
 1. Re-clamp on resize (small bug fix).
 2. Persist position (per-site, `storage.local`).
 3. Header / handle with collapse + close.
-4. Keep clear of the focused element / caret, with the above/below option.
-5. Later: docking experiment; touch / pointer + tablet; responsive sizing; accessibility.
+4. Manual resize (fixed aspect ratio, explicit width).
+5. Keep clear of the focused element / caret, with the above/below option.
+6. Later: docking experiment; touch / pointer + tablet; accessibility.
 
-Roughly ordered by value for effort: 1 -> 2 -> 3 -> 4, with 5 as follow-ups once those land.
+Roughly ordered by value for effort: 1 -> 2 -> 3 -> 4 -> 5, with 6 as follow-ups once those land.
 
 ## Open questions
 
