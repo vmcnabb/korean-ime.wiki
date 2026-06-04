@@ -59,7 +59,9 @@ Remember the keyboard's anchor (corner + offset) and restore it when the keyboar
 - **Per-device, not synced.** Store this in `chrome.storage.local`, not `sync`. A pixel position is meaningful only on the screen it was set on; syncing it to a device with a different resolution would be wrong.
 - **Default** stays bottom-right (today's behaviour), used until the user moves the keyboard on that site.
 
-Open questions: what exactly is "a site" for the key - hostname, full origin, with or without subdomain? And do we ever want a global default that new sites inherit?
+**What counts as a site.** The key is the lowercased `location.hostname` with a single leading `www.` removed; scheme and port are ignored. So `https://www.example.com` and `http://example.com` share one position, while each subdomain (`mail.example.com`, `docs.example.com`) is its own site - subdomains are usually different apps with different layouts, so they should each remember their own spot. This is deliberately *finer* than the browser's own security notion of a site (scheme + registrable domain / eTLD+1), which would wrongly lump subdomains together.
+
+The heuristic is safe precisely because the stakes are tiny: if it guesses "same site" wrongly, the worst case is the keyboard reappearing in an unexpected spot - a one-drag fix - so a cheap rule that nails the common apex-vs-`www` case is good enough. Knowingly-accepted edges: other aliases (`m.`, `www2.`) are left distinct (impractical to know per site), and `localhost:3000` vs `:8080` collapse together (include the port later if local dev ever needs it). This stays an under-the-hood rule with no setting attached. New sites simply start at the default (bottom-right) until moved - there is no inherited custom global position.
 
 **Permissions: per-site is free.** Keying by site needs no new permissions on Chrome or Firefox, provided the hostname is read in the content script (`location.hostname` / `location.origin`) - that is plain page JavaScript, not a permissioned API, and the content script already runs on every site. Storage is already covered by the existing `storage` permission, so there is no new install/upgrade warning and existing users are not re-prompted; per-site therefore costs exactly the same (nothing) as a single global position. The thing to avoid is reading the URL from the service worker via the `tabs` API (`tab.url` / `tab.pendingUrl`), which is gated behind the `tabs` permission - so do the keying in the content script, where the OSK already lives. (Entries are a few numbers each, so `unlimitedStorage` is not needed, and because the data stays in `storage.local` and never leaves the device it does not change the Web Store / AMO data-collection answers.)
 
@@ -97,7 +99,6 @@ Roughly ordered by value for effort: 1 -> 2 -> 3 -> 4, with 5 as follow-ups once
 
 ## Open questions
 
-- Per-site key granularity (hostname vs full origin vs including subdomain/path?).
 - Default avoidance direction: below, above, or auto?
 - Should the collapsed / closed state also persist (per-site)?
 - Interaction with "share across tabs" - position is per-site and per-device, so probably independent of that setting, but worth confirming.
