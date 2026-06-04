@@ -61,6 +61,8 @@ Remember the keyboard's anchor (corner + offset) and restore it when the keyboar
 
 Open questions: what exactly is "a site" for the key - hostname, full origin, with or without subdomain? And do we ever want a global default that new sites inherit?
 
+**Permissions: per-site is free.** Keying by site needs no new permissions on Chrome or Firefox, provided the hostname is read in the content script (`location.hostname` / `location.origin`) - that is plain page JavaScript, not a permissioned API, and the content script already runs on every site. Storage is already covered by the existing `storage` permission, so there is no new install/upgrade warning and existing users are not re-prompted; per-site therefore costs exactly the same (nothing) as a single global position. The thing to avoid is reading the URL from the service worker via the `tabs` API (`tab.url` / `tab.pendingUrl`), which is gated behind the `tabs` permission - so do the keying in the content script, where the OSK already lives. (Entries are a few numbers each, so `unlimitedStorage` is not needed, and because the data stays in `storage.local` and never leaves the device it does not change the Web Store / AMO data-collection answers.)
+
 ### 3. Keep clear of what the user is working on
 
 This is the heart of the "it covers content" problem, and unlike docking it works on every site.
